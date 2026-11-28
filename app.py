@@ -18,12 +18,12 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 # Load API key
 # ---------------------------------
 ENV_FILE = Path(__file__).resolve().parent / ".env"
-# override=False: Hugging Face Secrets (environment variables) ko priority milti hai.
-# Local par .env file se key load hoti hai.
+# override=False: deployed secrets (environment variables) take priority.
+# Locally, the key is loaded from the .env file.
 load_dotenv(ENV_FILE, override=False)
 
 # ---------------------------------
-# Limits (free server ki memory bachane ke liye)
+# Limits (to protect memory on a free server)
 # ---------------------------------
 MAX_MB = 10
 MAX_PAGES = 100
@@ -37,17 +37,17 @@ st.set_page_config(
 
 st.title("📄 PDF Q&A Chatbot (RAG + Groq)")
 st.info(
-    "PDF upload karo → Process PDF dabao → "
-    "PDF se related question poochho."
+    "Upload a PDF → click Process PDF → "
+    "ask questions about the PDF."
 )
 
 groq_key = os.getenv("GROQ_API_KEY", "").strip()
 
 if not groq_key:
     st.error(
-        "GROQ_API_KEY nahi mili. Local par .env file mein "
-        f"key daalo: `{ENV_FILE}`. Hugging Face par Space ki "
-        "Settings > Variables and secrets mein GROQ_API_KEY daalo."
+        "GROQ_API_KEY not found. Locally, add it to the .env file: "
+        f"`{ENV_FILE}`. On the deployed app, add GROQ_API_KEY "
+        "in the app's Secrets settings."
     )
     st.stop()
 
@@ -130,7 +130,7 @@ Rules:
 6. Give a concise answer, followed by a short exact supporting
    quote and its PDF page number.
 7. If the requested evidence is not present, say exactly:
-   "Mujhe is PDF mein yeh information nahi mili."
+   "I could not find this information in the PDF."
    Do not add an invented quote or page number.
 8. Do not include internal reasoning.
 
@@ -206,23 +206,23 @@ def show_error(error):
 
     if "401" in message or "invalid_api_key" in message.lower():
         st.error(
-            "Groq API key accept nahi hui. "
-            ".env ki key aur Groq Console check karo."
+            "The Groq API key was rejected. "
+            "Check the key in your .env file or app secrets, and the Groq Console."
         )
     elif "429" in message or "rate_limit" in message.lower():
         st.error(
-            "Groq API rate limit/quota error aaya. "
-            "Groq Console mein usage check karo."
+            "Groq API rate limit or quota reached. "
+            "Check your usage in the Groq Console and try again later."
         )
     elif "503" in message:
         st.error(
-            "Groq service temporarily unavailable hai. "
-            "PDF reprocess kiye bina baad mein question retry karo."
+            "The Groq service is temporarily unavailable. "
+            "Retry the question later; no need to reprocess the PDF."
         )
     elif "timeout" in message.lower() or "504" in message:
-        st.error("Request time limit mein complete nahi hui.")
+        st.error("The request timed out. Please try again.")
     else:
-        st.error("Request complete nahi ho payi.")
+        st.error("The request could not be completed.")
 
     with st.expander("Exact error details"):
         st.code(message, language="text")
@@ -237,7 +237,7 @@ with st.sidebar:
     st.header("📁 PDF Upload")
 
     uploaded_file = st.file_uploader(
-        "PDF choose karo",
+        "Choose a PDF",
         type=["pdf"],
     )
 
@@ -245,8 +245,8 @@ with st.sidebar:
         uploaded_file.size > MAX_MB * 1024 * 1024
     ):
         st.error(
-            f"PDF {MAX_MB} MB se badi hai. "
-            "Chhoti PDF upload karo."
+            f"This PDF is larger than {MAX_MB} MB. "
+            "Please upload a smaller PDF."
         )
         uploaded_file = None
 
@@ -265,7 +265,7 @@ with st.sidebar:
         )
 
         if already_processed:
-            st.success("Yeh PDF already process ho chuki hai.")
+            st.success("This PDF has already been processed.")
 
         elif st.button(
             "⚙️ Process PDF",
@@ -276,12 +276,12 @@ with st.sidebar:
 
             try:
                 with st.spinner(
-                    "Local embedding model load ho raha hai. "
-                    "First run par download ho sakta hai..."
+                    "Loading the local embedding model. "
+                    "It may download on the first run..."
                 ):
                     embeddings = load_embeddings()
 
-                with st.spinner("PDF process ho rahi hai..."):
+                with st.spinner("Processing the PDF..."):
                     processing_start = time.perf_counter()
 
                     with tempfile.NamedTemporaryFile(
@@ -295,8 +295,8 @@ with st.sidebar:
 
                     if len(documents) > MAX_PAGES:
                         raise ValueError(
-                            f"PDF mein {len(documents)} pages hain. "
-                            f"Maximum {MAX_PAGES} pages allowed hain."
+                            f"This PDF has {len(documents)} pages. "
+                            f"The maximum allowed is {MAX_PAGES} pages."
                         )
 
                     splitter = RecursiveCharacterTextSplitter(
@@ -313,8 +313,8 @@ with st.sidebar:
 
                     if not chunks:
                         raise ValueError(
-                            "PDF se readable text nahi mila. "
-                            "Image-only PDF ko OCR chahiye ho sakta hai."
+                            "No readable text was found in this PDF. "
+                            "Image-only (scanned) PDFs need OCR, which is not supported."
                         )
 
                     vectorstore = FAISS.from_documents(
@@ -343,7 +343,7 @@ with st.sidebar:
 
             except Exception as error:
                 clear_document()
-                st.error("PDF process nahi ho payi.")
+                st.error("The PDF could not be processed.")
 
                 with st.expander("Processing error details"):
                     st.code(str(error), language="text")
@@ -354,7 +354,7 @@ with st.sidebar:
 
     if st.session_state.retriever is not None:
         st.divider()
-        st.success("PDF ready hai.")
+        st.success("PDF is ready.")
 
         st.caption(f"Current PDF: {st.session_state.file_name}")
         st.caption(f"Total chunks: {st.session_state.chunk_count}")
@@ -384,12 +384,12 @@ new_pdf_pending = (
 
 if new_pdf_pending:
     st.warning(
-        "Nayi PDF select hui hai. Pehle Process PDF dabao."
+        "A new PDF is selected. Click Process PDF first."
     )
 
 elif st.session_state.retriever is None:
     st.info(
-        "Sidebar se PDF upload karke Process PDF dabao."
+        "Upload a PDF in the sidebar and click Process PDF."
     )
 
 else:
@@ -413,7 +413,7 @@ else:
         clear_on_submit=True,
     ):
         question = st.text_input(
-            "PDF se related sawal poocho:",
+            "Ask a question about the PDF:",
             placeholder=(
                 "According to the abstract, what was "
                 "the English-to-French BLEU score?"
@@ -429,12 +429,12 @@ else:
         question = question.strip()
 
         if not question:
-            st.warning("Pehle question likho.")
+            st.warning("Please type a question first.")
 
         elif len(question) > MAX_QUESTION_CHARS:
             st.warning(
-                f"Question bahut lamba hai. "
-                f"{MAX_QUESTION_CHARS} characters ke andar likho."
+                f"The question is too long. "
+                f"Please keep it under {MAX_QUESTION_CHARS} characters."
             )
 
         else:
@@ -447,7 +447,7 @@ else:
 
                 try:
                     with st.spinner(
-                        "PDF se relevant content dhoondh raha hoon..."
+                        "Searching the PDF for relevant content..."
                     ):
                         retrieval_start = time.perf_counter()
 
@@ -472,7 +472,7 @@ else:
 
                     if not context.strip():
                         answer = (
-                            "Mujhe is PDF mein yeh information nahi mili."
+                            "I could not find this information in the PDF."
                         )
                         generation_time = 0.0
                         st.markdown(answer)
@@ -494,7 +494,7 @@ else:
                             or not answer.strip()
                         ):
                             raise RuntimeError(
-                                "Groq ne empty text response return kiya."
+                                "Groq returned an empty response."
                             )
 
                     total_time = (
