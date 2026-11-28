@@ -12,6 +12,6 @@
 | Attention Is All You Need | Explain the whole paper in one line | Summary | Refusal | 1.13s | Limitation (top-5 chunks only) |
 | Attention Is All You Need | Hinglish: "Is paper mein kitne attention heads hain?" | 8 | Refusal | 0.50s | Fail (English works better) |
 | AI basics (text PDF) | What is the BLEU score? (after switching PDF) | Refusal, no old data | Refusal | 0.52s | Pass |
-| Scanned image-only PDF | Process PDF | Clear error, no crash | "PDF se readable text nahi mila..." | - | Pass |
-| 20.4 MB PDF | Upload file over 10 MB | Clear error, no crash | "PDF 10 MB se badi hai" | - | Pass |
-| No .env | Start app without API key | Clear error, no crash | "GROQ_API_KEY nahi mili..." | - | Pass |
+| Scanned image-only PDF | Process PDF | Clear error, no crash | "No readable text was found in this PDF..." | - | Pass |
+| 20.4 MB PDF | Upload file over 10 MB | Clear error, no crash | "This PDF is larger than 10 MB" | - | Pass |
+| No .env | Start app without API key | Clear error, no crash | "GROQ_API_KEY not found..." | - | Pass |
