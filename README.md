@@ -1,16 +1,8 @@
----
-title: PDF QA Chatbot
-emoji: 📄
-colorFrom: blue
-colorTo: green
-sdk: docker
-app_port: 8501
-pinned: false
----
-
 # PDF Q&A Chatbot using RAG + Groq
 
-**Live demo:** _(deploy ke baad yahan Hugging Face Space ka link daalo)_
+**Live demo:** https://pdf-app-chatbot-khjkh5fq7h9m5pjrcgqtuz.streamlit.app
+
+_(Free tier: the app may sleep when idle. Click "Wake up" and wait a few seconds.)_
 
 ## Overview
 A Streamlit application that answers questions from an uploaded PDF.
@@ -39,7 +31,7 @@ PDF does not contain the answer.
 - FAISS (CPU)
 - Groq: openai/gpt-oss-120b
 - PyPDF
-- Docker, Hugging Face Spaces
+- Streamlit Community Cloud (deployment), Docker (optional)
 
 ## RAG Flow
 PDF -> text extraction -> chunks (800 chars, 100 overlap) -> local embeddings -> FAISS
@@ -62,8 +54,9 @@ docker run -p 8501:8501 -e GROQ_API_KEY=your_actual_key pdf-qa-chatbot
 Then open http://localhost:8501
 
 ## Deployment
-Deployed on Hugging Face Spaces (Docker SDK). The API key is stored as a
-Space secret (`GROQ_API_KEY`), never in the code or the repository.
+Deployed on Streamlit Community Cloud directly from this GitHub repository.
+The Groq API key is stored in the app's Secrets settings
+(`GROQ_API_KEY`), never in the code or the repository.
 
 ## Privacy
 - The uploaded PDF is written to a temporary file only while it is being
@@ -82,8 +75,7 @@ Space secret (`GROQ_API_KEY`), never in the code or the repository.
 - The embedding model is English-focused, so English questions work
   better than Hinglish ones.
 - Retrieval can miss relevant passages; verify quotes and numbers.
-- Free Hugging Face Spaces sleep when idle, and the Groq free tier has
-  rate limits.
+- Free hosting sleeps when idle, and the Groq free tier has rate limits.
 
 ## Testing
 See [test-results.md](test-results.md). Tests cover factual questions,
@@ -92,4 +84,8 @@ prompt-injection attempt, switching PDFs, scanned PDF, oversized PDF and
 missing API key.
 
 ## What I learned
-_(deploy ke baad yahan apne experience likho: build issues, kya fix kiya)_
+- Hugging Face Docker Spaces turned out to be a paid feature, so I moved the deployment to Streamlit Community Cloud (free).
+- Pinning dependency versions avoids "works on my laptop" problems.
+- Secrets must live in the platform's secret settings, never in Git.
+- Input limits (file size, page count, question length) protect a free server.
+- Testing refusal cases and PDF switching matters as much as testing correct answers.
