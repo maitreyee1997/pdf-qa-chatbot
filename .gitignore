@@ -1,0 +1,14 @@
+.env
+venv/
+.venv/
+test_env/
+__pycache__/
+*.pyc
+freeze.txt
+*.pdf
+*.zip
+data/
+app_backup.py
+requirements-local.txt
+test_pdfs/
+test_gemini.py
